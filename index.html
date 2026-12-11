@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Financiero e Inventario</title>
+<meta name="description" content="Gestor de inventarios, Kardex y emisor de cuentas de cobro, 100% offline.">
+<meta name="theme-color" content="#9b87d4">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fin-Inv">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="app-header">
+    <div class="row">
+      <div>
+        <h1>💼 Financiero e Inventario</h1>
+        <div class="sub" id="hdrSubtitle">Cargando…</div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="icon-btn" id="btnEmpresa" title="Datos de la empresa">🏢</button>
+        <button class="session-pill" id="btnSesion" title="Cambiar/renombrar sesión">
+          <span id="sesionLabel">Sesión 1</span> ▾
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== CONTENIDO ===================== -->
+  <main class="tab-content">
+
+    <!-- ---------- TAB 1: Principal ---------- -->
+    <section class="tab-panel active" id="tab-principal" data-tab="principal">
+
+      <!-- Sección 1: Saldos -->
+      <div class="card">
+        <div class="saldo-row">
+          <div class="saldo-box efectivo">
+            <div class="lbl">💵 Saldo efectivo</div>
+            <div class="val" id="saldoEfectivo">$ 0</div>
+          </div>
+          <div class="saldo-box cartera">
+            <div class="lbl">📒 Saldo total cartera</div>
+            <div class="val" id="saldoCarteraTotal">$ 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección 2: Resumen por tercero -->
+      <div class="card">
+        <h2>👤 Resumen por tercero</h2>
+        <button class="tercero-sel-btn" id="btnResumenTercero">
+          <span id="resumenTerceroNombre">Elegir tercero…</span><span>▾</span>
+        </button>
+        <div id="resumenTerceroBody" class="hidden">
+          <div class="mini-stat-row">
+            <div class="mini-stat"><div class="n" id="resSaldo">$ 0</div><div class="l">Saldo pendiente</div></div>
+            <div class="mini-stat"><div class="n" id="resCompras">$ 0</div><div class="l">Total compras</div></div>
+          </div>
+          <div class="divider"></div>
+          <div class="muted" style="margin-bottom:4px;"><b>Productos comprados</b></div>
+          <div id="resProductosLista" class="muted">—</div>
+        </div>
+      </div>
+
+      <!-- Sección 3: Registro de movimientos -->
+      <div class="card">
+        <h2>🧾 Registro de movimiento / Cuenta de cobro</h2>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Fecha</label>
+            <input type="date" id="regFecha">
+          </div>
+          <div class="field">
+            <label>Compañía / Tercero</label>
+            <div style="display:flex; gap:6px;">
+              <div class="autocomplete-wrap" style="flex:1;">
+                <input type="text" id="regTerceroInput" placeholder="Buscar/crear…" autocomplete="off">
+                <div class="autocomplete-list hidden" id="listaRegTercero"></div>
+              </div>
+              <button type="button" class="icon-btn" id="btnEditarTercero" style="background:var(--surface-sunken); color:var(--lav-600); flex-shrink:0;" title="Editar datos del tercero">👤</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Tipo de registro</label>
+          <div class="tipo-grid" id="tipoGrid">
+            <button type="button" class="tipo-chip tipo-ajuste_entrada" data-tipo="ajuste_entrada">Ajuste Entrada</button>
+            <button type="button" class="tipo-chip tipo-ajuste_salida" data-tipo="ajuste_salida">Ajuste Salida</button>
+            <button type="button" class="tipo-chip tipo-pago_cliente" data-tipo="pago_cliente">Pago Clientes</button>
+            <button type="button" class="tipo-chip tipo-solicitar_prestamo" data-tipo="solicitar_prestamo">Solicitar Préstamo</button>
+            <button type="button" class="tipo-chip tipo-prestar_plata" data-tipo="prestar_plata">Prestar Plata</button>
+            <button type="button" class="tipo-chip tipo-pago_prestamo" data-tipo="pago_prestamo">Pago Préstamo</button>
+            <button type="button" class="tipo-chip tipo-recibir_pago_prestamo" data-tipo="recibir_pago_prestamo">Recibir Pago Préstamo</button>
+            <button type="button" class="tipo-chip tipo-compra_materiales" data-tipo="compra_materiales">Compra Materiales</button>
+            <button type="button" class="tipo-chip tipo-cuenta_cobro" data-tipo="cuenta_cobro">Cuenta de Cobro</button>
+          </div>
+        </div>
+
+        <div class="field hidden" id="campoEstadoCC">
+          <label>Estado cuenta de cobro</label>
+          <select id="regEstadoCC">
+            <option value="pendiente">Pendiente</option>
+            <option value="pago_parcial">Pago parcial</option>
+            <option value="pagado">Pagado</option>
+          </select>
+        </div>
+        <div class="field hidden" id="campoAbono">
+          <label>Valor del abono</label>
+          <input type="text" id="regAbono" inputmode="decimal" placeholder="Ej: 30.000">
+        </div>
+
+        <div class="field hidden" id="campoLlaveIdRef">
+          <label>Llave ID (cuenta de cobro a pagar)</label>
+          <select id="regLlaveIdRef"></select>
+          <div class="muted" id="llaveIdRefInfo" style="margin-top:4px;"></div>
+        </div>
+
+        <!-- Buscador de productos (solo para tipos con productos) -->
+        <div id="productosSection" class="hidden">
+          <div class="field autocomplete-wrap">
+            <label>Buscar producto</label>
+            <input type="search" id="regBuscarProducto" placeholder="Escribe el nombre del producto…" autocomplete="off">
+            <div class="autocomplete-list hidden" id="listaRegProducto"></div>
+          </div>
+          <div id="regItemsList"></div>
+          <div class="total-row">
+            <span>Total del registro</span>
+            <span class="val" id="regTotalRegistro">$ 0</span>
+          </div>
+        </div>
+
+        <!-- Monto directo (para tipos sin productos) -->
+        <div class="field hidden" id="campoMontoDirecto">
+          <label>Valor</label>
+          <input type="text" id="regMontoDirecto" inputmode="decimal" placeholder="Ej: 100.000">
+        </div>
+
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn" id="btnGuardarRegistro">💾 Guardar registro</button>
+          <button class="btn danger hidden" id="btnGenerarCC">📄 Generar cuenta de cobro</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="btn-row">
+          <button class="btn outline sm" id="btnRespaldoJSON">⬇️ Respaldo JSON</button>
+          <button class="btn outline sm" id="btnRestaurarJSON">⬆️ Cargar respaldo</button>
+        </div>
+        <input type="file" id="fileRestaurarJSON" accept=".json" class="hidden">
+      </div>
+
+    </section>
+
+    <!-- ---------- TAB 2: Libros ---------- -->
+    <section class="tab-panel" id="tab-libros" data-tab="libros">
+
+      <!-- Sección 1: Consulta y modificación -->
+      <div class="card">
+        <h2>🔎 Consulta y modificación de registro</h2>
+        <div class="field autocomplete-wrap">
+          <label>Buscar por Llave ID / código, o navega la lista</label>
+          <input type="search" id="libBuscarRegistro" placeholder="Ej: 071126-PedroPerez-1 o #14…" autocomplete="off">
+          <div class="autocomplete-list hidden" id="listaLibBuscarRegistro"></div>
+        </div>
+
+        <div class="empty-state" id="panelConsultaVacio">Busca o elige un registro de la lista para consultarlo o modificarlo.</div>
+
+        <div id="panelConsulta" class="hidden">
+          <div class="row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <b id="libCodigo" style="color:var(--lav-600); font-size:12.5px;"></b>
+            <span class="badge anulado hidden" id="libAnuladoBadge">ANULADO</span>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Tipo de registro</label><input type="text" id="libTipo" class="readonly-field" disabled></div>
+            <div class="field"><label>Fecha</label><input type="date" id="libFecha"></div>
+          </div>
+
+          <div class="field hidden" id="libCampoEstadoCC">
+            <label>Estado cuenta de cobro</label>
+            <select id="libEstadoCC">
+              <option value="pendiente">Pendiente</option>
+              <option value="pago_parcial">Pago parcial</option>
+              <option value="pagado">Pagado</option>
+            </select>
+          </div>
+          <div class="field hidden" id="libCampoAbono">
+            <label>Valor del abono</label>
+            <input type="text" id="libAbono" inputmode="decimal">
+          </div>
+          <div class="field hidden" id="libCampoLlaveRef">
+            <label>Cuenta de cobro que paga este registro</label>
+            <input type="text" id="libLlaveRefInfo" class="readonly-field" disabled>
+          </div>
+
+          <div id="libCamposProductos" class="hidden">
+            <div class="field autocomplete-wrap">
+              <label>Agregar producto</label>
+              <input type="search" id="libBuscarProductoEdit" placeholder="Buscar producto…" autocomplete="off">
+              <div class="autocomplete-list hidden" id="listaLibProductoEdit"></div>
+            </div>
+            <div id="libItemsEdit"></div>
+            <div class="total-row"><span>Total del registro</span><span class="val" id="libTotalRegistro">$ 0</span></div>
+          </div>
+
+          <div class="field hidden" id="libCampoMonto">
+            <label>Valor</label>
+            <input type="text" id="libMontoDirecto" inputmode="decimal">
+          </div>
+
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn" id="btnGuardarModificacion">💾 Guardar modificación</button>
+            <button class="btn danger" id="btnAnularRegistro">🚫 Anular registro</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección 2: Libros -->
+      <div class="card">
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn" id="btnLibroCartera">📒 Libro Cartera</button>
+          <button class="btn secondary" id="btnLibroDiario">📘 Libro Diario</button>
+        </div>
+
+        <!-- Libro Cartera -->
+        <div id="seccionLibroCartera">
+          <div class="mini-stat-row">
+            <div class="mini-stat"><div class="n" id="carteraTotalMini">$ 0</div><div class="l">Total cartera</div></div>
+            <div class="mini-stat"><div class="n" id="carteraTercerosMini" style="font-size:11px;">Ninguno</div><div class="l">Terceros con saldo</div></div>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>Filtrar por tercero</label>
+            <select id="carteraFiltroTercero"></select>
+          </div>
+          <div class="mini-stat-row">
+            <div class="mini-stat"><div class="n" id="carteraSaldoMini">$ 0</div><div class="l">Saldo cartera</div></div>
+            <div class="mini-stat"><div class="n" id="carteraComprasMini">$ 0</div><div class="l">Total compras</div></div>
+          </div>
+          <div class="table-wrap" style="margin-top:8px;">
+            <table class="data-table">
+              <thead><tr>
+                <th>Tipo reg.</th><th>Fecha</th><th>Tercero</th><th>Producto</th><th>Cant.</th>
+                <th>Costo</th><th>Costo Tot.</th><th>Débito</th><th>Crédito</th><th>Saldo</th><th></th>
+              </tr></thead>
+              <tbody id="carteraBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="carteraEmpty"></div>
+        </div>
+
+        <!-- Libro Diario -->
+        <div id="seccionLibroDiario" class="hidden">
+          <div class="mini-stat-row">
+            <div class="mini-stat"><div class="n" id="diarioSaldoEfectivo">$ 0</div><div class="l">Saldo efectivo</div></div>
+          </div>
+          <div class="table-wrap" style="margin-top:8px;">
+            <table class="data-table">
+              <thead><tr>
+                <th>Tipo mov.</th><th>Fecha</th><th>Tercero</th><th>Producto</th><th>Cant.</th>
+                <th>Costo</th><th>Costo Tot.</th><th>Costo Tot. Reg.</th><th>Débito</th><th>Crédito</th><th>Saldo</th><th></th>
+              </tr></thead>
+              <tbody id="diarioBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="diarioEmpty">Sin movimientos registrados todavía.</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ---------- TAB 3: Gestión de productos ---------- -->
+    <section class="tab-panel" id="tab-productos" data-tab="productos">
+
+      <!-- Importación / plantilla -->
+      <div class="card">
+        <h2>📥 Importar productos</h2>
+        <div class="btn-row">
+          <button class="btn secondary" id="btnImportar">Cargar CSV / XLSX / TXT</button>
+          <button class="btn outline" id="btnPlantilla">Descargar plantilla</button>
+        </div>
+        <input type="file" id="fileImportar" accept=".csv,.txt,.xlsx,.xlsm" class="hidden">
+        <p class="muted" style="margin-top:6px;">Acepta CSV, CSV UTF-8, XLSX o TXT separado por “;” o “,”. Columnas
+        obligatorias: NombreProducto, Costo, TipoProducto, Presentacion, UnidadCompra, CodigoProducto,
+        ContieneSubProducto.</p>
+      </div>
+
+      <!-- Sección 1: edición de producto -->
+      <div class="card">
+        <h2>✏️ Edición de producto</h2>
+        <div class="field autocomplete-wrap">
+          <label>Buscar producto</label>
+          <input type="search" id="buscarProducto" placeholder="Escribe nombre o código…">
+          <div class="autocomplete-list hidden" id="listaBuscarProducto"></div>
+        </div>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn mint sm" id="btnNuevoProducto">+ Nuevo producto</button>
+          <button class="btn danger sm hidden" id="btnEliminarProducto">Eliminar</button>
+        </div>
+
+        <div class="product-edit-layout">
+          <div class="product-edit-left">
+            <div class="img-upload-box" id="imgUploadBox">
+              <span id="imgUploadHint">📷 Toca para cargar imagen</span>
+              <img id="imgPreview" class="hidden">
+            </div>
+            <input type="file" id="fileImagen" accept="image/*" class="hidden">
+
+            <div class="provider-box hidden" id="subproductosResumen">
+              <strong style="font-size:11px; color:var(--lav-700);">Subproductos / Insumos</strong>
+              <div id="subproductosLista"></div>
+            </div>
+
+            <div class="field" style="margin-top:8px;">
+              <label>Nombre del producto</label>
+              <input type="text" id="pNombre">
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Costo</label>
+                <input type="text" id="pCosto" inputmode="decimal" placeholder="Ej: 21.630">
+              </div>
+              <div class="field">
+                <label>Código producto</label>
+                <input type="text" id="pCodigo">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Tipo producto</label>
+                <select id="pTipo">
+                  <option>Materiales</option>
+                  <option>Activos fijos</option>
+                  <option>Para la venta</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Presentación</label>
+                <input type="text" id="pPresentacion">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Unidad compra</label>
+                <input type="text" id="pUnidadCompra">
+              </div>
+              <div class="field">
+                <label>¿Contiene subproducto?</label>
+                <select id="pContieneSub">
+                  <option value="No">No</option>
+                  <option value="Si">Sí</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="subproductosForm" class="hidden">
+              <div class="divider"></div>
+              <strong style="font-size:11px; color:var(--lav-600);">Agregar línea de subproducto (material)</strong>
+              <div id="subItemsEdit"></div>
+              <button class="btn secondary sm" id="btnAddSubItem" style="margin-top:6px;">+ Agregar subproducto</button>
+            </div>
+          </div>
+
+          <div class="product-edit-right">
+            <div class="stat-card">
+              <div class="lbl">Saldo valorizado</div>
+              <div class="big" id="statValorizado">$ 0</div>
+            </div>
+            <div class="stat-card mint">
+              <div class="lbl">Productos</div>
+              <div class="big" id="statProductos">0</div>
+            </div>
+            <div class="stat-card mint">
+              <div class="lbl">Unidades</div>
+              <div class="big" id="statUnidades">0</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn" id="btnGuardarProducto" style="margin-top:10px;">💾 Guardar producto</button>
+      </div>
+
+      <!-- Sección 2: Kardex -->
+      <div class="card">
+        <h2>📊 Kardex</h2>
+        <div class="field">
+          <label>Producto</label>
+          <div class="autocomplete-wrap">
+            <input type="search" id="kardexProducto" placeholder="Buscar producto (Materiales / Para la venta)…">
+            <div class="autocomplete-list hidden" id="listaKardexProducto"></div>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Desde</label>
+            <input type="date" id="kardexDesde">
+          </div>
+          <div class="field">
+            <label>Hasta</label>
+            <input type="date" id="kardexHasta">
+          </div>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn secondary sm" id="btnKardexHistorico">Ver histórico completo</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="tablaKardex">
+            <thead>
+              <tr>
+                <th>Tipo</th><th>Fecha</th><th>Tercero</th><th>Producto</th><th>Cant.</th>
+                <th>Costo</th><th>Costo Tot.</th><th>Entradas</th><th>Salidas</th><th>Saldo</th><th>Saldo valor</th>
+              </tr>
+            </thead>
+            <tbody id="kardexBody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state hidden" id="kardexEmpty">Selecciona un producto para ver su Kardex.</div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ===================== NAV INFERIOR ===================== -->
+  <nav class="bottom-nav">
+    <button class="active" data-tab="principal"><span class="ic">🏠</span>Principal</button>
+    <button data-tab="libros"><span class="ic">📖</span>Libros</button>
+    <button data-tab="productos"><span class="ic">📦</span>Productos</button>
+  </nav>
+
+  <div class="install-banner hidden" id="installBanner">
+    <div class="txt"><b>Instala la app</b><br>Úsala sin conexión, como una app nativa.</div>
+    <button class="btn sm" id="btnInstall">Instalar</button>
+    <button class="icon-btn" id="btnDismissInstall" style="background:var(--surface-sunken); color:var(--ink-500);">✕</button>
+  </div>
+
+</div>
+
+<!-- ===================== MODAL: Sesiones ===================== -->
+<div class="modal-backdrop hidden" id="modalSesiones">
+  <div class="modal-sheet">
+    <button class="modal-close" data-close-modal>✕</button>
+    <h3>Sesiones</h3>
+    <p class="muted">Cada sesión guarda sus propios datos de forma totalmente independiente.</p>
+    <div id="listaSesiones"></div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: Resultado importación ===================== -->
+<div class="modal-backdrop hidden" id="modalImportResult">
+  <div class="modal-sheet">
+    <button class="modal-close" data-close-modal>✕</button>
+    <h3>Resultado de la importación</h3>
+    <div id="importResultBody"></div>
+    <button class="btn" data-close-modal style="margin-top:10px;">Cerrar</button>
+  </div>
+</div>
+
+<!-- ===================== MODAL: Datos de la empresa ===================== -->
+<div class="modal-backdrop hidden" id="modalEmpresa">
+  <div class="modal-sheet">
+    <button class="modal-close" data-close-modal>✕</button>
+    <h3>🏢 Datos de la empresa</h3>
+    <p class="muted">Estos datos aparecen como "LA COMPAÑIA" en cada cuenta de cobro generada.</p>
+    <div class="field"><label>Nombre / Razón social</label><input type="text" id="empNombre"></div>
+    <div class="field"><label>NIT</label><input type="text" id="empNit"></div>
+    <div class="field-row">
+      <div class="field"><label>Ciudad</label><input type="text" id="empCiudad"></div>
+      <div class="field"><label>Departamento</label><input type="text" id="empDepartamento"></div>
+    </div>
+    <button class="btn" id="btnGuardarEmpresa">Guardar</button>
+  </div>
+</div>
+
+<!-- ===================== MODAL: Ficha de tercero ===================== -->
+<div class="modal-backdrop hidden" id="modalTercero">
+  <div class="modal-sheet">
+    <button class="modal-close" data-close-modal>✕</button>
+    <h3>👤 Datos del tercero</h3>
+    <p class="muted">La cédula, celular y dirección se usan para generar la cuenta de cobro.</p>
+    <div class="field"><label>Nombre</label><input type="text" id="tercNombre"></div>
+    <div class="field"><label>Cédula</label><input type="text" id="tercCedula"></div>
+    <div class="field"><label>Celular</label><input type="text" id="tercCelular"></div>
+    <div class="field"><label>Dirección</label><input type="text" id="tercDireccion"></div>
+    <button class="btn" id="btnGuardarTercero">Guardar</button>
+  </div>
+</div>
+
+<!-- ===================== MODAL: Elegir tercero (resumen) ===================== -->
+<div class="modal-backdrop hidden" id="modalElegirTercero">
+  <div class="modal-sheet">
+    <button class="modal-close" data-close-modal>✕</button>
+    <h3>Elegir tercero</h3>
+    <div class="field"><input type="search" id="buscarTerceroResumen" placeholder="Buscar tercero…"></div>
+    <div id="listaTercerosResumen"></div>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/vendor/inflate-mini.js"></script>
+<script src="js/vendor/zip-mini.js"></script>
+<script src="js/vendor/xlsx-mini.js"></script>
+<script src="js/vendor/zip-writer-mini.js"></script>
+<script src="js/vendor/docx-mini.js"></script>
+<script src="js/db.js"></script>
+<script src="js/company.js"></script>
+<script src="js/letras.js"></script>
+<script src="js/products.js"></script>
+<script src="js/registros.js"></script>
+<script src="js/cuenta_cobro_doc.js"></script>
+<script src="js/principal.js"></script>
+<script src="js/libros.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
